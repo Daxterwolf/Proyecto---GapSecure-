@@ -169,6 +169,10 @@ export default function LoginPage() {
     setError(null);
   };
 
+  const whatsappUrl = `https://wa.me/56961793745?text=${encodeURIComponent(
+    "Hola, necesito soporte o información sobre la plataforma GapSecure."
+  )}`;
+
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#0c1829] text-slate-100 flex flex-col items-center justify-between py-10 px-4 select-none">
       {/* Imagen de edificios corporativos */}
@@ -513,8 +517,24 @@ export default function LoginPage() {
         </div>
       </main>
 
-      {/* Pie de página inferior */}
-      <footer className="relative z-10 text-center">
+      {/* Footer inferior con botón Contáctanos directo a WhatsApp */}
+      <footer className="relative z-10 flex flex-col items-center gap-3 text-center">
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-[#152238]/65 px-5 py-2 text-[11px] font-medium tracking-[0.22em] uppercase text-slate-100 backdrop-blur-md transition-all duration-300 hover:border-emerald-400/70 hover:bg-emerald-500/20 hover:text-emerald-200 shadow-[0_6px_20px_rgba(4,10,22,0.5)]"
+        >
+          <svg
+            className="h-4 w-4 text-emerald-400"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.475 1.331 4.988L2 22l5.188-1.359a9.923 9.923 0 004.843 1.258h.004c5.515 0 9.969-4.454 9.969-9.969 0-2.663-1.037-5.167-2.92-7.05A9.903 9.903 0 0012.031 2zm5.821 14.256c-.245.691-1.425 1.321-1.976 1.404-.504.075-1.142.107-1.843-.116-.425-.135-.97-.316-1.668-.618-2.934-1.267-4.85-4.221-4.997-4.417-.146-.195-1.193-1.588-1.193-3.029 0-1.441.756-2.15 1.024-2.443.268-.293.586-.366.781-.366.195 0 .391.002.562.01.18.009.422-.068.66.504.245.586.83 2.027.903 2.173.073.146.122.317.024.512-.098.195-.146.317-.293.488-.146.171-.308.382-.439.512-.146.146-.299.305-.128.598.171.293.759 1.252 1.629 2.028 1.119.998 2.063 1.307 2.356 1.454.293.146.464.122.635-.073.171-.195.732-.854.927-1.147.195-.293.391-.244.659-.146.268.098 1.708.805 2.001.952.293.146.488.22.561.342.073.122.073.708-.172 1.399z" />
+          </svg>
+          <span>Contáctanos</span>
+        </a>
+
         <p className="text-[11px] font-medium tracking-[0.35em] uppercase text-slate-100/90 drop-shadow">
           GAPSECURE · PLATAFORMA SGSI
         </p>

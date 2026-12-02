@@ -137,6 +137,7 @@ export default function DashboardPage() {
     "Tecnologías de la Información (TI)"
   );
   const [cid, setCid] = useState({ c: 4, i: 4, d: 3 });
+  const [mostrarAyudaCid, setMostrarAyudaCid] = useState(false);
   const [analizandoPdf, setAnalizandoPdf] = useState(false);
   const [mensajeAuditor, setMensajeAuditor] = useState<string | null>(null);
   const [filtroCriticidad, setFiltroCriticidad] = useState<string>("TODOS");
@@ -385,6 +386,26 @@ export default function DashboardPage() {
     }
   };
 
+  const toggleTodasLasAreas = () => {
+    const nombresActivos = areasCatalogo
+      .filter((a) => a.activa)
+      .map((a) => a.nombre);
+
+    const todasMarcadas =
+      nombresActivos.length > 0 &&
+      nombresActivos.every((nombre) => areasSeleccionadas.includes(nombre));
+
+    if (todasMarcadas) {
+      setAreasSeleccionadas([]);
+      setAreaPrincipal("Área no identificada");
+    } else {
+      setAreasSeleccionadas(nombresActivos);
+      if (!nombresActivos.includes(areaPrincipal)) {
+        setAreaPrincipal(nombresActivos[0] || "Área no identificada");
+      }
+    }
+  };
+
   const handleSubirPdf = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!archivoPdf) return;
@@ -410,7 +431,7 @@ export default function DashboardPage() {
       setArchivoPdf(null);
       setMensajeAuditor("Documento auditado exitosamente bajo ISO/IEC 27001:2022.");
       await cargarDatos();
-const resObj = resultado as {
+      const resObj = resultado as {
         id_activo?: number;
         activo?: { id_activo?: number };
       };
@@ -490,45 +511,77 @@ const resObj = resultado as {
       ?.motor_analisis || ""
   );
 
-  // Formulario reutilizable de carga PDF con multi-selección de áreas
-  const renderFormularioPdf = () => (
-    <section className="max-w-3xl mx-auto rounded-2xl border border-sky-300/20 bg-[#071324]/84 backdrop-blur-xl p-8 shadow-[0_24px_60px_rgba(2,8,20,0.75)]">
-      <h2 className="text-sm font-semibold tracking-[0.24em] uppercase text-sky-300">
-        Análisis de Brechas ISO/IEC 27001:2022
-      </h2>
-      <p className="mt-2 text-xs text-slate-300/80">
-        Selecciona una o varias áreas organizativas involucradas y carga tu evidencia PDF.
-      </p>
+  // Formulario reutilizable de carga PDF con multi-selección de áreas y ayuda CID
+  const renderFormularioPdf = () => {
+    const areasActivas = areasCatalogo.filter((a) => a.activa);
+    const todasSeleccionadas =
+      areasActivas.length > 0 &&
+      areasActivas.every((a) => areasSeleccionadas.includes(a.nombre));
 
-      <form onSubmit={handleSubirPdf} className="mt-6 space-y-6 text-sm">
-        <div>
-          <label className="block text-[10px] font-semibold tracking-[0.22em] uppercase text-slate-300 mb-2">
-            Archivo PDF de Evidencia
-          </label>
-          <input
-            type="file"
-            accept=".pdf"
-            required
-            onChange={(e) => setArchivoPdf(e.target.files?.[0] || null)}
-            className="w-full rounded-xl border border-dashed border-sky-400/40 bg-[#040b16]/85 p-4 text-xs text-slate-300 file:mr-4 file:rounded-full file:border-0 file:bg-sky-400 file:px-4 file:py-1.5 file:text-xs file:font-bold file:text-[#041527] hover:file:bg-sky-300 transition-colors"
-          />
-        </div>
+    return (
+      <section className="max-w-3xl mx-auto rounded-2xl border border-sky-300/20 bg-[#071324]/84 backdrop-blur-xl p-8 shadow-[0_24px_60px_rgba(2,8,20,0.75)]">
+        <h2 className="text-sm font-semibold tracking-[0.24em] uppercase text-sky-300">
+          Análisis de Brechas ISO/IEC 27001:2022
+        </h2>
+        <p className="mt-2 text-xs text-slate-300/80">
+          Selecciona una o varias áreas organizativas involucradas y carga tu evidencia PDF.
+        </p>
 
-        {/* SELECTOR MÚLTIPLE INTERACTIVO DE ÁREAS ORGANIZATIVAS */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="block text-[10px] font-semibold tracking-[0.22em] uppercase text-slate-300">
-              Áreas Organizativas Involucradas
+        <form onSubmit={handleSubirPdf} className="mt-6 space-y-6 text-sm">
+          <div>
+            <label className="block text-[10px] font-semibold tracking-[0.22em] uppercase text-slate-300 mb-2">
+              Archivo PDF de Evidencia
             </label>
-            <span className="text-[11px] font-medium text-sky-300">
-              Áreas seleccionadas: {areasSeleccionadas.length}
-            </span>
+            <input
+              type="file"
+              accept=".pdf"
+              required
+              onChange={(e) => setArchivoPdf(e.target.files?.[0] || null)}
+              className="w-full rounded-xl border border-dashed border-sky-400/40 bg-[#040b16]/85 p-4 text-xs text-slate-300 file:mr-4 file:rounded-full file:border-0 file:bg-sky-400 file:px-4 file:py-1.5 file:text-xs file:font-bold file:text-[#041527] hover:file:bg-sky-300 transition-colors"
+            />
           </div>
 
-          <div className="max-h-56 overflow-y-auto rounded-xl border border-sky-200/15 bg-[#040b16]/80 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {areasCatalogo
-              .filter((a) => a.activa)
-              .map((area) => {
+          {/* SELECTOR MÚLTIPLE INTERACTIVO DE ÁREAS ORGANIZATIVAS */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-[10px] font-semibold tracking-[0.22em] uppercase text-slate-300">
+                Áreas Organizativas Involucradas
+              </label>
+
+              <div className="flex items-center gap-4">
+                {areasActivas.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={toggleTodasLasAreas}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all ${
+                      todasSeleccionadas
+                        ? "border-sky-400/60 bg-sky-400/15 text-sky-200"
+                        : "border-sky-200/20 bg-[#040b16]/80 text-slate-300 hover:border-sky-400/45 hover:text-white"
+                    }`}
+                  >
+                    <span
+                      className={`h-3.5 w-3.5 rounded flex items-center justify-center text-[9px] border transition-colors ${
+                        todasSeleccionadas
+                          ? "border-sky-400 bg-sky-400 text-[#041527] font-bold"
+                          : "border-slate-500 bg-transparent"
+                      }`}
+                    >
+                      {todasSeleccionadas ? "✓" : ""}
+                    </span>
+                    <span>
+                      {todasSeleccionadas ? "Deseleccionar todas" : "Seleccionar todas"}
+                    </span>
+                  </button>
+                )}
+
+                <span className="text-[11px] font-medium text-sky-300">
+                  Áreas seleccionadas: {areasSeleccionadas.length}
+                </span>
+              </div>
+            </div>
+
+            <div className="max-h-56 overflow-y-auto rounded-xl border border-sky-200/15 bg-[#040b16]/80 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {areasActivas.map((area) => {
                 const marcada = areasSeleccionadas.includes(area.nombre);
                 return (
                   <button
@@ -554,110 +607,188 @@ const resObj = resultado as {
                   </button>
                 );
               })}
+            </div>
+
+            {areasSeleccionadas.length > 0 && (
+              <div className="pt-1 space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {areasSeleccionadas.map((nom) => (
+                    <span
+                      key={nom}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-3 py-1 text-[11px] font-medium text-sky-200"
+                    >
+                      {nom}
+                      <button
+                        type="button"
+                        onClick={() => toggleAreaAuditor(nom)}
+                        className="text-sky-300 hover:text-white ml-1 font-bold"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-semibold tracking-[0.2em] uppercase text-slate-400 mb-1.5">
+                    Área Responsable Principal del Documento
+                  </label>
+                  <select
+                    value={areaPrincipal}
+                    onChange={(e) => setAreaPrincipal(e.target.value)}
+                    className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-xs text-slate-100 focus:border-sky-400 focus:outline-none"
+                  >
+                    {areasSeleccionadas.map((nom) => (
+                      <option key={nom} value={nom}>
+                        {nom}
+                      </option>
+                    ))}
+                    <option value="Área no identificada">Área no identificada</option>
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
 
-          {areasSeleccionadas.length > 0 && (
-            <div className="pt-1 space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {areasSeleccionadas.map((nom) => (
-                  <span
-                    key={nom}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/15 px-3 py-1 text-[11px] font-medium text-sky-200"
-                  >
-                    {nom}
-                    <button
-                      type="button"
-                      onClick={() => toggleAreaAuditor(nom)}
-                      className="text-sky-300 hover:text-white ml-1 font-bold"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
+          {/* VALORACIÓN CID CON BOTÓN DE AYUDA */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="block text-[10px] font-semibold tracking-[0.22em] uppercase text-slate-300">
+                Valoración de Criticidad del Activo (Tríada CID)
+              </span>
 
+              <button
+                type="button"
+                onClick={() => setMostrarAyudaCid(!mostrarAyudaCid)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase transition-all ${
+                  mostrarAyudaCid
+                    ? "border-amber-400 bg-amber-400 text-[#041527]"
+                    : "border-sky-400/45 bg-sky-400/12 text-sky-300 hover:border-sky-300 hover:bg-sky-400/20"
+                }`}
+              >
+                <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-current text-[9px] font-bold">
+                  ?
+                </span>
+                <span>{mostrarAyudaCid ? "Ocultar ayuda" : "Ayuda CID"}</span>
+              </button>
+            </div>
+
+            {mostrarAyudaCid && (
+              <div className="rounded-xl border border-sky-400/35 bg-[#040b16]/95 p-4 text-xs space-y-3 shadow-inner">
+                <div className="flex items-center justify-between border-b border-sky-300/15 pb-2">
+                  <p className="font-semibold tracking-[0.14em] uppercase text-[10px] text-sky-300">
+                    Guía Rápida · ¿Qué significa cada dimensión?
+                  </p>
+                  <span className="text-[10px] text-slate-400">
+                    Escala: 1 (Muy Bajo) a 5 (Crítico)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="rounded-lg border border-sky-300/15 bg-sky-400/[0.05] p-3 space-y-1">
+                    <p className="font-semibold text-sky-300">
+                      Confidencialidad (C)
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-slate-300">
+                      Protección contra accesos o divulgaciones no autorizadas. Evalúa qué tan grave sería que este documento se filtre al público o a terceros.
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-cyan-300/15 bg-cyan-400/[0.05] p-3 space-y-1">
+                    <p className="font-semibold text-cyan-300">
+                      Integridad (I)
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-slate-300">
+                      Exactitud y completitud de la información. Evalúa el impacto si los datos o reglas de este documento fueran alterados o manipulados sin permiso.
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-amber-300/15 bg-amber-400/[0.05] p-3 space-y-1">
+                    <p className="font-semibold text-amber-300">
+                      Disponibilidad (D)
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-slate-300">
+                      Acceso oportuno y continuo cuando se necesita. Evalúa cuánto afectaría a la operación si este documento o proceso dejara de estar disponible.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400 border-t border-sky-300/10">
+                  <span>
+                    <strong className="text-slate-200">1–2:</strong> Uso interno general / bajo impacto
+                  </span>
+                  <span>
+                    <strong className="text-slate-200">3:</strong> Impacto operativo moderado
+                  </span>
+                  <span>
+                    <strong className="text-amber-300">4–5:</strong> Información sensible, regulatoria o crítica
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-3 gap-4">
               <div>
-                <label className="block text-[10px] font-semibold tracking-[0.2em] uppercase text-slate-400 mb-1.5">
-                  Área Responsable Principal del Documento
+                <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-slate-400 mb-1.5">
+                  Confidencialidad (1-5)
                 </label>
-                <select
-                  value={areaPrincipal}
-                  onChange={(e) => setAreaPrincipal(e.target.value)}
-                  className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-xs text-slate-100 focus:border-sky-400 focus:outline-none"
-                >
-                  {areasSeleccionadas.map((nom) => (
-                    <option key={nom} value={nom}>
-                      {nom}
-                    </option>
-                  ))}
-                  <option value="Área no identificada">Área no identificada</option>
-                </select>
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  value={cid.c}
+                  onChange={(e) => setCid({ ...cid, c: Number(e.target.value) })}
+                  className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-center font-semibold text-slate-100 focus:border-sky-400 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-slate-400 mb-1.5">
+                  Integridad (1-5)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  value={cid.i}
+                  onChange={(e) => setCid({ ...cid, i: Number(e.target.value) })}
+                  className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-center font-semibold text-slate-100 focus:border-sky-400 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-slate-400 mb-1.5">
+                  Disponibilidad (1-5)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  value={cid.d}
+                  onChange={(e) => setCid({ ...cid, d: Number(e.target.value) })}
+                  className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-center font-semibold text-slate-100 focus:border-sky-400 focus:outline-none"
+                />
               </div>
             </div>
+          </div>
+
+          {mensajeAuditor && (
+            <div className="rounded-xl border border-sky-400/40 bg-sky-400/15 p-3 text-xs font-medium text-sky-200 text-center">
+              {mensajeAuditor}
+            </div>
           )}
-        </div>
 
-        {/* Valoración CID */}
-        <div className="grid grid-cols-3 gap-4">
-          <div>
-            <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-slate-400 mb-1.5">
-              Confidencialidad (1-5)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={5}
-              value={cid.c}
-              onChange={(e) => setCid({ ...cid, c: Number(e.target.value) })}
-              className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-center font-semibold text-slate-100 focus:border-sky-400 focus:outline-none"
-            />
+          <div className="pt-2 flex justify-center">
+            <button
+              type="submit"
+              disabled={analizandoPdf || !archivoPdf}
+              className="rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 px-10 py-3 text-xs font-bold tracking-[0.25em] uppercase text-[#041527] hover:from-sky-300 hover:to-cyan-200 disabled:opacity-50 transition-all shadow-[0_0_28px_rgba(56,189,248,0.35)]"
+            >
+              {analizandoPdf ? "ANALIZANDO CON IA..." : "EJECUTAR AUDITORÍA PDF"}
+            </button>
           </div>
-          <div>
-            <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-slate-400 mb-1.5">
-              Integridad (1-5)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={5}
-              value={cid.i}
-              onChange={(e) => setCid({ ...cid, i: Number(e.target.value) })}
-              className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-center font-semibold text-slate-100 focus:border-sky-400 focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-slate-400 mb-1.5">
-              Disponibilidad (1-5)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={5}
-              value={cid.d}
-              onChange={(e) => setCid({ ...cid, d: Number(e.target.value) })}
-              className="w-full rounded-full border border-sky-200/20 bg-[#040b16]/90 px-4 py-2 text-center font-semibold text-slate-100 focus:border-sky-400 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {mensajeAuditor && (
-          <div className="rounded-xl border border-sky-400/40 bg-sky-400/15 p-3 text-xs font-medium text-sky-200 text-center">
-            {mensajeAuditor}
-          </div>
-        )}
-
-        <div className="pt-2 flex justify-center">
-          <button
-            type="submit"
-            disabled={analizandoPdf || !archivoPdf}
-            className="rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 px-10 py-3 text-xs font-bold tracking-[0.25em] uppercase text-[#041527] hover:from-sky-300 hover:to-cyan-200 disabled:opacity-50 transition-all shadow-[0_0_28px_rgba(56,189,248,0.35)]"
-          >
-            {analizandoPdf ? "ANALIZANDO CON IA..." : "EJECUTAR AUDITORÍA PDF"}
-          </button>
-        </div>
-      </form>
-    </section>
-  );
+        </form>
+      </section>
+    );
+  };
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#050c17] text-slate-100 flex flex-col">
