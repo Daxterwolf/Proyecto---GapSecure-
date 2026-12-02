@@ -10,6 +10,7 @@ from database import engine, get_db
 from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 from dotenv import load_dotenv
 
@@ -25,6 +26,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class ConfirmarRegistro2FARequest(BaseModel):
+    correo: EmailStr
+    code: str
 
 
 def requerir_admin(
@@ -165,8 +171,79 @@ def delete_usuario_endpoint(
 
 
 # ==========================================
-# ENDPOINTS PARA AUTENTICACIÓN Y 2FA (A.8.5)
+# ENDPOINTS PARA REGISTRO Y AUTENTICACIÓN 2FA (A.8.5)
 # ==========================================
+@app.post("/registro", response_model=schemas.Setup2FAResponse, tags=["Autenticación"])
+def registrar_usuario_publico(
+    usuario: schemas.UsuarioCreate,
+    db: Session = Depends(get_db),
+):
+    db_usuario = crud.get_usuario_by_correo(db, correo=usuario.correo)
+    if db_usuario:
+        # Si el usuario se registró pero nunca terminó de confirmar su QR 2FA, regeneramos su QR
+        if not db_usuario.activo and not db_usuario.es_2fa_activo:
+            secret = security.generar_secreto_totp()
+            db_usuario.secret_2fa = secret
+            db_usuario.nombre_completo = usuario.nombre_completo
+            db_usuario.rut = usuario.rut
+            db_usuario.password_hash = security.hashear_password(usuario.password)
+            db.commit()
+            db.refresh(db_usuario)
+            otpauth_url, qr_base64 = security.generar_qr_totp_base64(db_usuario.correo, secret)
+            return {
+                "secret": secret,
+                "otpauth_url": otpauth_url,
+                "qr_base64": qr_base64,
+            }
+
+        raise HTTPException(
+            status_code=400,
+            detail="El correo corporativo ya se encuentra registrado.",
+        )
+
+    # Nace inactivo hasta que confirme su código 2FA obligatorio
+    usuario.id_rol = 2
+    usuario.es_2fa_activo = False
+    usuario.activo = False
+    nuevo_usuario = crud.create_usuario(db=db, usuario=usuario)
+
+    secret = security.generar_secreto_totp()
+    nuevo_usuario.secret_2fa = secret
+    db.commit()
+    db.refresh(nuevo_usuario)
+
+    otpauth_url, qr_base64 = security.generar_qr_totp_base64(nuevo_usuario.correo, secret)
+    return {
+        "secret": secret,
+        "otpauth_url": otpauth_url,
+        "qr_base64": qr_base64,
+    }
+
+
+@app.post("/registro/confirmar-2fa", tags=["Autenticación"])
+def confirmar_2fa_registro(
+    payload: ConfirmarRegistro2FARequest,
+    db: Session = Depends(get_db),
+):
+    usuario = crud.get_usuario_by_correo(db, correo=payload.correo)
+    if not usuario or not usuario.secret_2fa:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró una solicitud de registro pendiente para este correo.",
+        )
+
+    if not security.verificar_codigo_totp(usuario.secret_2fa, payload.code):
+        raise HTTPException(
+            status_code=400,
+            detail="El código de 6 dígitos es incorrecto. Verifica tu aplicación autenticadora.",
+        )
+
+    usuario.es_2fa_activo = True
+    usuario.activo = True
+    db.commit()
+    return {"message": "Autenticación de doble factor activada. Ya puedes iniciar sesión."}
+
+
 @app.post("/login", response_model=schemas.Token, tags=["Autenticación"])
 def login_para_obtener_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
@@ -185,7 +262,8 @@ def login_para_obtener_access_token(
 
     if not usuario.activo:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario inactivo"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Usuario inactivo o pendiente de activación 2FA.",
         )
 
     # Si el usuario tiene 2FA activo y configurado, exigir segundo factor
